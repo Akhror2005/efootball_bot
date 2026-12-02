@@ -5,6 +5,7 @@ def main_menu():
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="📢 E'lon joylash")],
+            [KeyboardButton(text="📂 E'lonlarim")],
             [KeyboardButton(text="👨‍💼 Admin")]
         ],
         resize_keyboard=True

@@ -36,27 +36,47 @@ def channel_post_text(data: dict) -> str:
         )
 
     sale_type = data.get("sale_type", "sale")
+    sold = data.get("sold", False)
+    if sold:
+        note = f"<s>{note}</s>"
     if sale_type == "sale_exchange":
-        heading = "<b>#SOTILADI #OBMEN</b>"
-        price_text = f"{data['price']:,} so'm"
+        heading = "<b>#SOTILDI #OBMEN</b>" if sold else "<b>#SOTILADI #OBMEN</b>"
         exchange_text = data.get("exchange_wanted") or "Kelishiladi"
     elif sale_type == "exchange":
-        heading = "<b>#OBMEN</b>"
-        price_text = "Kelishilgan (Obmen)"
+        heading = "<b>#SOTILDI #OBMEN</b>" if sold else "<b>#OBMEN</b>"
         exchange_text = data.get("exchange_wanted") or "Kelishiladi"
     else:
-        heading = "<b>#SOTILADI</b>"
-        price_text = f"{data['price']:,} so'm"
+        heading = "<b>#SOTILDI</b>" if sold else "<b>#SOTILADI</b>"
         exchange_text = "Yo'q"
+
+    if sale_type == "exchange":
+        price_text = "Kelishilgan (Obmen)"
+    else:
+        price_history = data.get("price_changes", [])
+        price_parts = [
+            f"<s>{change['old']:,} so'm</s>"
+            for change in price_history
+        ]
+        price_parts.append(f"<b>{data['price']:,} so'm</b>" if price_history else f"{data['price']:,} so'm")
+        price_text = " ➡️ ".join(price_parts)
+
+    def sale_field(value: str) -> str:
+        return f"<s>{value}</s>" if sold else value
+
+    price_text = sale_field(price_text)
+    exchange_text = sale_field(escape(exchange_text))
+    accounts_text = sale_field(
+        f"{escape(data.get('google', 'Noma’lum'))} &amp; "
+        f"{escape(data.get('game_center', 'Noma’lum'))}"
+    )
+    contact_text = sale_field(contact)
 
     return (
         f"⚽️━ {heading} ━⚽️\n\n"
         f"💰 <b>Narx:</b> {price_text}\n"
-        f"♻️ <b>Obmen ko'rish:</b> {escape(exchange_text)}\n"
-        f"⚠️ <b>Google &amp; Game Center:</b> "
-        f"{escape(data.get('google', 'Noma’lum'))} &amp; "
-        f"{escape(data.get('game_center', 'Noma’lum'))}\n"
-        f"📞 <b>Murojaat:</b> {contact}\n\n"
+        f"♻️ <b>Obmen ko'rish:</b> {exchange_text}\n"
+        f"⚠️ <b>Google &amp; Game Center:</b> {accounts_text}\n"
+        f"📞 <b>Murojaat:</b> {contact_text}\n\n"
         "<blockquote>📝 <b>Qo'shimcha ma'lumot:</b>\n"
         f"{note}\n\n"
         "♻️ <b>OLDI SOTDI GARANT ADMINLAR:</b>\n"
@@ -80,8 +100,9 @@ async def send_post(bot, chat_id: int | str, data: dict):
         image = FSInputFile(BUY_POST_IMAGE)
         if caption:
             return await bot.send_photo(chat_id, image, caption=caption)
-        await bot.send_message(chat_id, text)
-        return await bot.send_photo(chat_id, image)
+        text_message = await bot.send_message(chat_id, text)
+        await bot.send_photo(chat_id, image)
+        return text_message
 
     if not photos:
         return await bot.send_message(chat_id, text)
@@ -89,8 +110,9 @@ async def send_post(bot, chat_id: int | str, data: dict):
     if len(photos) == 1:
         if caption:
             return await bot.send_photo(chat_id, photos[0], caption=caption)
-        await bot.send_message(chat_id, text)
-        return await bot.send_photo(chat_id, photos[0])
+        text_message = await bot.send_message(chat_id, text)
+        await bot.send_photo(chat_id, photos[0])
+        return text_message
 
     media = [
         InputMediaPhoto(
@@ -100,8 +122,9 @@ async def send_post(bot, chat_id: int | str, data: dict):
         )
         for index, file_id in enumerate(photos[:10])
     ]
+    text_message = None
     if not caption:
-        await bot.send_message(chat_id, text)
+        text_message = await bot.send_message(chat_id, text)
     sent = await bot.send_media_group(chat_id, media)
     for start in range(10, len(photos), 10):
         batch = photos[start:start + 10]
@@ -112,4 +135,4 @@ async def send_post(bot, chat_id: int | str, data: dict):
                 chat_id,
                 [InputMediaPhoto(media=file_id) for file_id in batch]
             ))
-    return sent
+    return text_message or sent[0]

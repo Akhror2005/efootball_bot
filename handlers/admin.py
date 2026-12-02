@@ -3,7 +3,7 @@ import logging
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from config import ADMIN_IDS, REQUIRED_CHANNELS
+from config import ADMIN_IDS, POST_CHANNELS
 from database import (
     get_pending_post,
     update_pending_post_payload,
@@ -61,14 +61,19 @@ async def review_post(callback: CallbackQuery, action: str):
 
     payload = post["payload"]
     delivered_channels = payload.get("delivered_channels", [])
-    failed_channels = [] if REQUIRED_CHANNELS else ["kanal sozlanmagan"]
-    for channel in dict.fromkeys(REQUIRED_CHANNELS):
+    failed_channels = [] if POST_CHANNELS else ["post kanali sozlanmagan"]
+    for channel in dict.fromkeys(POST_CHANNELS):
         if channel in delivered_channels:
             continue
         try:
-            await send_post(callback.bot, channel, payload)
+            sent_message = await send_post(callback.bot, channel, payload)
             delivered_channels.append(channel)
             payload["delivered_channels"] = delivered_channels
+            channel_messages = payload.setdefault("published_messages", {})
+            channel_messages[str(channel)] = {
+                "message_id": sent_message.message_id,
+                "field": "caption" if sent_message.caption is not None else "text",
+            }
             update_pending_post_payload(post_id, payload)
         except Exception:
             logging.exception("E'lonni %s kanaliga yuborib bo'lmadi", channel)

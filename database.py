@@ -84,6 +84,51 @@ def list_pending_posts() -> list[int]:
     return post_ids
 
 
+def list_user_posts(user_telegram_id: int, limit: int = 10) -> list[dict]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """SELECT id, payload, status, created_at
+           FROM pending_posts
+           WHERE user_telegram_id = ?
+           ORDER BY id DESC
+           LIMIT ?""",
+        (user_telegram_id, limit)
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [
+        {
+            "id": row[0],
+            "payload": json.loads(row[1]),
+            "status": row[2],
+            "created_at": row[3],
+        }
+        for row in rows
+    ]
+
+
+def get_user_post(user_telegram_id: int, post_id: int) -> dict | None:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """SELECT id, payload, status, created_at
+           FROM pending_posts
+           WHERE user_telegram_id = ? AND id = ?""",
+        (user_telegram_id, post_id)
+    )
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    return {
+        "id": row[0],
+        "payload": json.loads(row[1]),
+        "status": row[2],
+        "created_at": row[3],
+    }
+
+
 def update_pending_post_status(post_id: int, status: str, expected: str = "pending") -> bool:
     conn = get_connection()
     cursor = conn.cursor()
