@@ -1,5 +1,6 @@
 from aiogram import BaseMiddleware
 from aiogram.types import Message, CallbackQuery
+from config import ADMIN_IDS
 
 from handlers.subscription import (
     check_subscription,
@@ -12,6 +13,8 @@ class SubscriptionMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
 
         bot = data["bot"]
+        if event.from_user and event.from_user.id in ADMIN_IDS:
+            return await handler(event, data)
 
         # /start orqali kirishga ruxsat
         if isinstance(event, Message):

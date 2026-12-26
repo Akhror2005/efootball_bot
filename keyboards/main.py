@@ -1,13 +1,17 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+from config import ADMIN_IDS
 
 
-def main_menu():
+def main_menu(user_id: int | None = None):
+    rows = [
+        [KeyboardButton(text="📢 E'lon joylash")],
+        [KeyboardButton(text="📂 E'lonlarim")],
+        [KeyboardButton(text="👨‍💼 Admin")],
+    ]
+    if user_id in ADMIN_IDS:
+        rows.append([KeyboardButton(text="🛡 Admin panel")])
     return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="📢 E'lon joylash")],
-            [KeyboardButton(text="📂 E'lonlarim")],
-            [KeyboardButton(text="👨‍💼 Admin")]
-        ],
+        keyboard=rows,
         resize_keyboard=True
     )
 

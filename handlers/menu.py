@@ -267,7 +267,7 @@ async def back_handler(callback: CallbackQuery):
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.message.answer(
         "Asosiy menyu:",
-        reply_markup=main_menu()
+        reply_markup=main_menu(callback.from_user.id)
     )
 
 

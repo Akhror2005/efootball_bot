@@ -38,5 +38,5 @@ async def start_handler(message: Message, bot: Bot):
         f"Assalomu alaykum, <b>{user.first_name}</b>! 👋\n\n"
         "⚽ <b>eFootball Shop botiga xush kelibsiz!</b>\n\n"
         "Kerakli bo'limni tanlang:",
-        reply_markup=main_menu()
+        reply_markup=main_menu(user.id)
     )

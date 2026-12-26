@@ -6,6 +6,7 @@ from aiogram.types import CallbackQuery
 from config import ADMIN_IDS, POST_CHANNELS
 from database import (
     get_pending_post,
+    is_user_blocked,
     update_pending_post_payload,
     update_pending_post_status,
 )
@@ -53,6 +54,10 @@ async def review_post(callback: CallbackQuery, action: str):
             )
         except Exception:
             pass
+        return
+
+    if is_user_blocked(post["user_telegram_id"]):
+        await callback.answer("Foydalanuvchi bloklangan. E'lonni tasdiqlab bo'lmaydi.", show_alert=True)
         return
 
     if not update_pending_post_status(post_id, "publishing"):

@@ -13,8 +13,10 @@ from handlers.create_post import router as create_post_router
 from handlers.subscription import router as subscription_router
 from handlers.start import router as start_router
 from handlers.admin import router as admin_router
+from handlers.admin_users import router as admin_users_router
 from handlers.forward import router as forward_router
 from middlewares.subscription import SubscriptionMiddleware
+from middlewares.blocked import BlockedUserMiddleware
 
 async def main():
 
@@ -29,12 +31,15 @@ async def main():
 
     dp = Dispatcher()
 
+    dp.message.outer_middleware(BlockedUserMiddleware())
+    dp.callback_query.outer_middleware(BlockedUserMiddleware())
     dp.message.middleware(SubscriptionMiddleware())
     dp.callback_query.middleware(SubscriptionMiddleware())
 
     dp.include_router(subscription_router)
     dp.include_router(start_router)
     dp.include_router(admin_router)
+    dp.include_router(admin_users_router)
     dp.include_router(forward_router)
     dp.include_router(menu_router)
     dp.include_router(create_post_router)

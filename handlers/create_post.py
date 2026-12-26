@@ -290,14 +290,14 @@ async def sell_photos_next(callback: CallbackQuery, state: FSMContext):
 async def cancel_sell_photos(callback: CallbackQuery, state: FSMContext):
     await clear_inline(callback)
     await state.clear()
-    await callback.message.answer("❌ E'lon bekor qilindi.", reply_markup=main_menu())
+    await callback.message.answer("❌ E'lon bekor qilindi.", reply_markup=main_menu(callback.from_user.id))
 
 
 @router.callback_query(PostStates.confirmation, F.data == "post:cancel")
 async def cancel_post(callback: CallbackQuery, state: FSMContext):
     await clear_inline(callback)
     await state.clear()
-    await callback.message.answer("❌ E'lon bekor qilindi.", reply_markup=main_menu())
+    await callback.message.answer("❌ E'lon bekor qilindi.", reply_markup=main_menu(callback.from_user.id))
 
 
 @router.callback_query(PostStates.confirmation, F.data == "post:preview:retry")
@@ -325,7 +325,7 @@ async def confirm_post(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if not ADMIN_IDS:
         await callback.message.answer(
-            "❌ Admin sozlanmagan. E'lon yuborilmadi.", reply_markup=main_menu()
+            "❌ Admin sozlanmagan. E'lon yuborilmadi.", reply_markup=main_menu(callback.from_user.id)
         )
         await state.clear()
         return
@@ -357,7 +357,7 @@ async def confirm_post(callback: CallbackQuery, state: FSMContext):
         update_pending_post_status(post_id, "failed")
         await callback.message.answer(
             "❌ E'lonni adminga yuborishda xatolik yuz berdi.",
-            reply_markup=main_menu()
+            reply_markup=main_menu(callback.from_user.id)
         )
         await state.clear()
         return
@@ -368,6 +368,6 @@ async def confirm_post(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.message.answer(
         "✅ E'lon admin(lar)ga yuborildi. Tasdiqlansa, kanalga joylanadi.",
-        reply_markup=main_menu()
+        reply_markup=main_menu(callback.from_user.id)
     )
     await state.clear()

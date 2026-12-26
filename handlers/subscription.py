@@ -78,7 +78,7 @@ async def check_subscription_callback(callback: CallbackQuery, bot: Bot):
         await callback.message.answer(
             "✅ Obuna tasdiqlandi!\n\n"
             "Botdan foydalanishingiz mumkin.",
-            reply_markup=main_menu()
+            reply_markup=main_menu(callback.from_user.id)
         )
 
     else:

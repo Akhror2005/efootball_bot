@@ -40,6 +40,74 @@ def init_database():
         )
     """)
 
+    # Mavjud bazalarda ham bloklash ustunini yaratamiz.
+    columns = {row[1] for row in cursor.execute("PRAGMA table_info(users)")}
+    if "is_blocked" not in columns:
+        cursor.execute("ALTER TABLE users ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0")
+
+    conn.commit()
+    conn.close()
+
+
+def is_user_blocked(telegram_id: int) -> bool:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT is_blocked FROM users WHERE telegram_id = ?", (telegram_id,)
+    ).fetchone()
+    conn.close()
+    return bool(row and row[0])
+
+
+def get_managed_user(telegram_id: int) -> dict | None:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT telegram_id, username, first_name, last_name, is_blocked FROM users WHERE telegram_id = ?",
+        (telegram_id,),
+    ).fetchone()
+    conn.close()
+    return _managed_user(row) if row else None
+
+
+def _managed_user(row) -> dict:
+    return {
+        "telegram_id": row[0], "username": row[1], "first_name": row[2],
+        "last_name": row[3], "is_blocked": bool(row[4]),
+    }
+
+
+def list_managed_users(page: int, page_size: int = 8) -> tuple[list[dict], int]:
+    conn = get_connection()
+    total = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    rows = conn.execute(
+        """SELECT telegram_id, username, first_name, last_name, is_blocked
+           FROM users ORDER BY id DESC LIMIT ? OFFSET ?""",
+        (page_size, page * page_size),
+    ).fetchall()
+    conn.close()
+    return [_managed_user(row) for row in rows], total
+
+
+def find_managed_user(query: str) -> dict | None:
+    query = query.strip().lstrip("@")
+    if query.isdigit():
+        return get_managed_user(int(query))
+    conn = get_connection()
+    row = conn.execute(
+        """SELECT telegram_id, username, first_name, last_name, is_blocked
+           FROM users WHERE username = ? COLLATE NOCASE""",
+        (query,),
+    ).fetchone()
+    conn.close()
+    return _managed_user(row) if row else None
+
+
+def set_user_blocked(telegram_id: int, blocked: bool) -> None:
+    conn = get_connection()
+    conn.execute("INSERT OR IGNORE INTO users (telegram_id) VALUES (?)", (telegram_id,))
+    conn.execute(
+        "UPDATE users SET is_blocked = ? WHERE telegram_id = ?",
+        (int(blocked), telegram_id),
+    )
     conn.commit()
     conn.close()
 
